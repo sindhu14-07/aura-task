@@ -1,0 +1,22 @@
+{
+  "name": "auratask",
+  "version": "1.0.0",
+  "description": "AuraTask - Purple Aesthetic To-Do List, Habit Tracker, and Mood Productivity Journal (PWA)",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node server/server.js",
+    "test": "echo \"Error: no test specified\" && exit 0"
+  },
+  "keywords": [
+    "todo",
+    "productivity",
+    "habit-tracker",
+    "mood-tracker",
+    "journal",
+    "pwa",
+    "vanilla-javascript"
+  ],
+  "author": "Sindhu",
+  "license": "MIT"
+}

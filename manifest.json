@@ -1,0 +1,35 @@
+{
+  "name": "AuraTask - Purple Productivity & Habit Journal",
+  "short_name": "AuraTask",
+  "description": "A beautiful, personalized To-Do List, Habit Tracker, and Mood Journal with a modern purple aesthetic.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#faf5ff",
+  "theme_color": "#7c3aed",
+  "icons": [
+    {
+      "src": "./assets/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "My Tasks",
+      "url": "./index.html#tasks-section",
+      "description": "View and manage your tasks"
+    },
+    {
+      "name": "Mood Tracker",
+      "url": "./index.html#mood-section",
+      "description": "Log your daily mood and reflections"
+    },
+    {
+      "name": "Habit Tracker",
+      "url": "./index.html#habits-section",
+      "description": "Check off your daily habits"
+    }
+  ]
+}
