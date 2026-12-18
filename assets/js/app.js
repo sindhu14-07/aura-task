@@ -30,6 +30,13 @@ const STORAGE_KEYS = {
   PROFILE: 'auratask_profile'
 };
 
+let currentUser = null;
+let syncTimer = null;
+
+function getStorageKey(baseKey) {
+  return currentUser && currentUser.id ? `${baseKey}_${currentUser.id}` : baseKey;
+}
+
 // Initial default motivational quotes
 const MOTIVATIONAL_QUOTES = [
   { text: "Small progress is still progress.", author: "Daily Affirmation" },
@@ -47,7 +54,7 @@ const MOTIVATIONAL_QUOTES = [
 // App State Container
 let AppState = {
   profile: {
-    name: 'Sindhu',
+    name: 'Friend',
     streak: 1,
     lastActiveDate: ''
   },
@@ -95,33 +102,73 @@ function generateId() {
 }
 
 /**
- * Save current state to Local Storage
+ * Sync current state to backend API (debounced)
+ */
+function syncDataToServer() {
+  if (!currentUser || !window.location.protocol.startsWith('http')) return;
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    fetch('/api/data', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        profile: AppState.profile,
+        tasks: AppState.tasks,
+        moods: AppState.moods,
+        habits: AppState.habits
+      })
+    }).catch((err) => console.warn('Background sync failed:', err));
+  }, 300);
+}
+
+/**
+ * Save current state to Local Storage (and server if signed in)
  */
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(AppState.tasks));
-    localStorage.setItem(STORAGE_KEYS.MOODS, JSON.stringify(AppState.moods));
-    localStorage.setItem(STORAGE_KEYS.HABITS, JSON.stringify(AppState.habits));
-    localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(AppState.profile));
+    localStorage.setItem(getStorageKey(STORAGE_KEYS.TASKS), JSON.stringify(AppState.tasks));
+    localStorage.setItem(getStorageKey(STORAGE_KEYS.MOODS), JSON.stringify(AppState.moods));
+    localStorage.setItem(getStorageKey(STORAGE_KEYS.HABITS), JSON.stringify(AppState.habits));
+    localStorage.setItem(getStorageKey(STORAGE_KEYS.PROFILE), JSON.stringify(AppState.profile));
+    syncDataToServer();
   } catch (error) {
     console.error('Error saving state to localStorage:', error);
   }
 }
 
 /**
- * Load state from Local Storage or initialize with friendly sample data
+ * Load state from Server or Local Storage, or initialize with friendly sample data
  */
-function loadState() {
+function loadState(serverData = null) {
   try {
-    const savedProfile = localStorage.getItem(STORAGE_KEYS.PROFILE);
-    const savedTasks = localStorage.getItem(STORAGE_KEYS.TASKS);
-    const savedMoods = localStorage.getItem(STORAGE_KEYS.MOODS);
-    const savedHabits = localStorage.getItem(STORAGE_KEYS.HABITS);
+    if (serverData) {
+      if (serverData.profile) AppState.profile = serverData.profile;
+      if (Array.isArray(serverData.tasks)) AppState.tasks = serverData.tasks;
+      if (serverData.moods && typeof serverData.moods === 'object') AppState.moods = serverData.moods;
+      if (Array.isArray(serverData.habits)) AppState.habits = serverData.habits;
+
+      if (currentUser && currentUser.name && (!AppState.profile.name || AppState.profile.name === 'Friend')) {
+        AppState.profile.name = currentUser.name;
+      }
+
+      updateDailyStreak();
+      return;
+    }
+
+    const savedProfile = localStorage.getItem(getStorageKey(STORAGE_KEYS.PROFILE));
+    const savedTasks = localStorage.getItem(getStorageKey(STORAGE_KEYS.TASKS));
+    const savedMoods = localStorage.getItem(getStorageKey(STORAGE_KEYS.MOODS));
+    const savedHabits = localStorage.getItem(getStorageKey(STORAGE_KEYS.HABITS));
 
     if (savedProfile) AppState.profile = JSON.parse(savedProfile);
     if (savedTasks) AppState.tasks = JSON.parse(savedTasks);
     if (savedMoods) AppState.moods = JSON.parse(savedMoods);
     if (savedHabits) AppState.habits = JSON.parse(savedHabits);
+
+    if (currentUser && currentUser.name && (!savedProfile || AppState.profile.name === 'Friend')) {
+      AppState.profile.name = currentUser.name;
+    }
 
     // If first time user, provide helpful starter entries
     if (!savedTasks && AppState.tasks.length === 0) {
@@ -1855,9 +1902,24 @@ function setupPWA() {
 /* ----------------------------------------------------------------------------
    15. INITIALIZATION ON DOM READY
    ---------------------------------------------------------------------------- */
-document.addEventListener('DOMContentLoaded', () => {
-  // 1. Load data from LocalStorage
-  loadState();
+function setupLogout() {
+  const logoutBtn = document.getElementById('logout-btn');
+  if (!logoutBtn) return;
+
+  logoutBtn.style.display = 'inline-flex';
+  logoutBtn.addEventListener('click', async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    } catch {
+      // Ignore network errors on logout and still redirect
+    }
+    window.location.replace('./login.html');
+  });
+}
+
+function startApp(serverData = null) {
+  // 1. Load data from Server / LocalStorage
+  loadState(serverData);
 
   // 2. Setup modules & event handlers
   setupNavigation();
@@ -1887,5 +1949,47 @@ document.addEventListener('DOMContentLoaded', () => {
       canvas.height = window.innerHeight;
     }
   });
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const appContainer = document.querySelector('.app-container');
+
+  // When served over HTTP/HTTPS, require authentication
+  if (window.location.protocol.startsWith('http')) {
+    if (appContainer) appContainer.classList.add('auth-loading-hidden');
+
+    try {
+      const meRes = await fetch('/api/auth/me', { credentials: 'same-origin' });
+      if (!meRes.ok) {
+        window.location.replace('./login.html');
+        return;
+      }
+
+      const meData = await meRes.json();
+      currentUser = meData.user;
+      setupLogout();
+
+      let serverData = null;
+      try {
+        const dataRes = await fetch('/api/data', { credentials: 'same-origin' });
+        if (dataRes.ok) {
+          const payload = await dataRes.json();
+          serverData = payload.data || null;
+        }
+      } catch {
+        // Fallback to user-namespaced localStorage if offline
+      }
+
+      if (appContainer) appContainer.classList.remove('auth-loading-hidden');
+      startApp(serverData);
+      return;
+    } catch {
+      // Offline / network error fallback: allow local cached session if available
+      if (appContainer) appContainer.classList.remove('auth-loading-hidden');
+    }
+  }
+
+  // Fallback for file:// or offline mode
+  startApp(null);
 });
 

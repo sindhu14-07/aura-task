@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In | AuraTask ✨</title>
+  <meta name="description" content="Sign in or create your free AuraTask account to sync your tasks, habits, and mood journal." />
+
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#7c3aed" />
+  <link rel="icon" type="image/svg+xml" href="assets/icons/icon.svg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body class="auth-body">
+
+  <main class="auth-container" aria-label="Authentication">
+    <!-- Left Brand & Feature Panel -->
+    <section class="auth-hero">
+      <div class="auth-brand">
+        <div class="auth-brand-icon">✨</div>
+        <div>
+          <h1>AuraTask</h1>
+          <p>Productivity &amp; Habit Journal</p>
+        </div>
+      </div>
+
+      <div class="auth-hero-copy">
+        <h2>Your calm space for daily focus, habits &amp; reflection.</h2>
+        <p>Create your personal account to keep your tasks, mood logs, and streaks synced across any device you sign in from.</p>
+      </div>
+
+      <ul class="auth-features">
+        <li><span>📝</span> Priority-sorted tasks &amp; daily goals</li>
+        <li><span>🌱</span> Habit streaks &amp; weekly rewards</li>
+        <li><span>💜</span> Private mood &amp; reflection journal</li>
+      </ul>
+    </section>
+
+    <!-- Right Sign In / Register Panel -->
+    <section class="auth-panel">
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" type="button" role="tab" aria-selected="true" id="tab-login">Sign In</button>
+        <button class="auth-tab" type="button" role="tab" aria-selected="false" id="tab-register">Create Account</button>
+      </div>
+
+      <div class="auth-alert" id="auth-alert" role="alert"></div>
+
+      <!-- Sign In Form -->
+      <form class="auth-form active" id="login-form" novalidate>
+        <div class="auth-field">
+          <label for="login-email">Email Address</label>
+          <input type="email" id="login-email" autocomplete="email" placeholder="you@example.com" required />
+        </div>
+
+        <div class="auth-field">
+          <label for="login-password">Password</label>
+          <div class="password-wrap">
+            <input type="password" id="login-password" autocomplete="current-password" placeholder="Enter your password" required />
+            <button type="button" class="toggle-password-btn" data-target="login-password" aria-label="Show password">👁️</button>
+          </div>
+        </div>
+
+        <div class="auth-options">
+          <label class="auth-checkbox">
+            <input type="checkbox" id="login-remember" checked />
+            <span>Keep me signed in</span>
+          </label>
+        </div>
+
+        <button type="submit" class="auth-submit-btn" id="login-submit-btn">Sign In ✨</button>
+      </form>
+
+      <!-- Create Account Form -->
+      <form class="auth-form" id="register-form" novalidate>
+        <div class="auth-field">
+          <label for="register-name">Your Name</label>
+          <input type="text" id="register-name" autocomplete="name" placeholder="e.g. Alex" required />
+        </div>
+
+        <div class="auth-field">
+          <label for="register-email">Email Address</label>
+          <input type="email" id="register-email" autocomplete="email" placeholder="you@example.com" required />
+        </div>
+
+        <div class="auth-field">
+          <label for="register-password">Password (min. 6 characters)</label>
+          <div class="password-wrap">
+            <input type="password" id="register-password" autocomplete="new-password" placeholder="Create a password" minlength="6" required />
+            <button type="button" class="toggle-password-btn" data-target="register-password" aria-label="Show password">👁️</button>
+          </div>
+        </div>
+
+        <div class="auth-field">
+          <label for="register-confirm">Confirm Password</label>
+          <div class="password-wrap">
+            <input type="password" id="register-confirm" autocomplete="new-password" placeholder="Repeat your password" minlength="6" required />
+            <button type="button" class="toggle-password-btn" data-target="register-confirm" aria-label="Show password">👁️</button>
+          </div>
+        </div>
+
+        <button type="submit" class="auth-submit-btn" id="register-submit-btn">Create Free Account ✨</button>
+      </form>
+
+      <p class="auth-footer-note">Each account has its own private workspace.</p>
+    </section>
+  </main>
+
+  <script>
+    'use strict';
+
+    (function () {
+      const tabLogin = document.getElementById('tab-login');
+      const tabRegister = document.getElementById('tab-register');
+      const loginForm = document.getElementById('login-form');
+      const registerForm = document.getElementById('register-form');
+      const alertBox = document.getElementById('auth-alert');
+
+      function showAlert(message, type = 'error') {
+        alertBox.textContent = message;
+        alertBox.className = `auth-alert show ${type}`;
+      }
+
+      function clearAlert() {
+        alertBox.textContent = '';
+        alertBox.className = 'auth-alert';
+      }
+
+      function switchTab(mode) {
+        clearAlert();
+        const isLogin = mode === 'login';
+        tabLogin.classList.toggle('active', isLogin);
+        tabRegister.classList.toggle('active', !isLogin);
+        tabLogin.setAttribute('aria-selected', String(isLogin));
+        tabRegister.setAttribute('aria-selected', String(!isLogin));
+        loginForm.classList.toggle('active', isLogin);
+        registerForm.classList.toggle('active', !isLogin);
+      }
+
+      tabLogin.addEventListener('click', () => switchTab('login'));
+      tabRegister.addEventListener('click', () => switchTab('register'));
+
+      // Password visibility toggles
+      document.querySelectorAll('.toggle-password-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById(btn.getAttribute('data-target'));
+          if (!input) return;
+          const isHidden = input.type === 'password';
+          input.type = isHidden ? 'text' : 'password';
+          btn.textContent = isHidden ? '🙈' : '👁️';
+        });
+      });
+
+      // Redirect immediately if already signed in
+      if (window.location.protocol.startsWith('http')) {
+        fetch('/api/auth/me', { credentials: 'same-origin' })
+          .then((res) => {
+            if (res.ok) {
+              window.location.replace('./index.html');
+            }
+          })
+          .catch(() => {});
+      }
+
+      // Handle Sign In
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearAlert();
+
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+        const remember = document.getElementById('login-remember').checked;
+        const submitBtn = document.getElementById('login-submit-btn');
+
+        if (!email || !password) {
+          return showAlert('Please enter both your email and password.');
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Signing in...';
+
+        try {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ email, password, remember })
+          });
+          const data = await res.json().catch(() => ({}));
+
+          if (!res.ok) {
+            showAlert(data.error || 'Unable to sign in. Please try again.');
+            return;
+          }
+
+          showAlert('Welcome back! Redirecting to your journal...', 'success');
+          window.location.replace('./index.html');
+        } catch {
+          showAlert('Could not reach the server. Please check your connection.');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Sign In ✨';
+        }
+      });
+
+      // Handle Create Account
+      registerForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearAlert();
+
+        const name = document.getElementById('register-name').value.trim();
+        const email = document.getElementById('register-email').value.trim();
+        const password = document.getElementById('register-password').value;
+        const confirm = document.getElementById('register-confirm').value;
+        const submitBtn = document.getElementById('register-submit-btn');
+
+        if (name.length < 2) {
+          return showAlert('Please enter your name (at least 2 characters).');
+        }
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return showAlert('Please enter a valid email address.');
+        }
+        if (password.length < 6) {
+          return showAlert('Password must be at least 6 characters long.');
+        }
+        if (password !== confirm) {
+          return showAlert('Passwords do not match.');
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Creating account...';
+
+        try {
+          const res = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ name, email, password })
+          });
+          const data = await res.json().catch(() => ({}));
+
+          if (!res.ok) {
+            showAlert(data.error || 'Could not create account. Please try again.');
+            return;
+          }
+
+          showAlert('Account created! Opening your workspace...', 'success');
+          window.location.replace('./index.html');
+        } catch {
+          showAlert('Could not reach the server. Please check your connection.');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Create Free Account ✨';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

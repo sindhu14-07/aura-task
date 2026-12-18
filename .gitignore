@@ -28,3 +28,6 @@ temp/
 dist/
 build/
 .cache/
+
+# Server User Data & Secrets
+server/data/

@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "AuraTask - Purple Aesthetic To-Do List, Habit Tracker, and Mood Productivity Journal (PWA)",
   "main": "server/server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "start": "node server/server.js",
     "dev": "node server/server.js",

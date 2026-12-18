@@ -3,10 +3,11 @@
  * Provides offline support and fast asset caching for PWA
  */
 
-const CACHE_NAME = 'auratask-v2';
+const CACHE_NAME = 'auratask-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
+  './login.html',
   './manifest.json',
   './assets/css/style.css',
   './assets/js/app.js',
@@ -38,10 +39,15 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch Event - Cache-first with network fallback
+// Fetch Event - Cache-first with network fallback (never cache /api/ or /health)
 self.addEventListener('fetch', (event) => {
   // Only handle GET requests
   if (event.request.method !== 'GET') return;
+
+  const url = new URL(event.request.url);
+  if (url.pathname.startsWith('/api/') || url.pathname === '/health') {
+    return;
+  }
 
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
